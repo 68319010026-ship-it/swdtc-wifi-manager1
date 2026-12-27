@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WiFi Account Manager - Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-logo" style="margin-bottom:8px;">
+          <div class="brand-icon">📶</div>
+          <div>
+            <h1 style="font-size:1.15rem;" data-i18n="brandName">WiFi Manager</h1>
+            <p data-i18n="brandSub">ระบบจัดการบัญชีผู้ใช้งาน</p>
+          </div>
+        </div>
+
+        <ul class="nav-links">
+          <li><a href="#" class="active" data-section="dashboard" onclick="switchSection('dashboard', this)">📊 <span data-i18n="navDashboard">ภาพรวมระบบ</span></a></li>
+          <li><a href="#" data-section="users" onclick="switchSection('users', this)">👥 <span data-i18n="navUsers">จัดการบัญชีผู้ใช้</span></a></li>
+          <li><a href="#" data-section="vouchers" onclick="switchSection('vouchers', this)">🎟️ <span data-i18n="navVouchers">สร้างรหัส Voucher</span></a></li>
+          <li><a href="#" data-section="settings" onclick="switchSection('settings', this)">⚙️ <span data-i18n="navSettings">ตั้งค่าระบบ</span></a></li>
+        </ul>
+      </div>
+
+      <button class="btn btn-danger btn-block" onclick="logout()">🚪 <span data-i18n="logout">ออกจากระบบ</span></button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="topbar">
+        <h2 data-i18n="pageTitle">แดชบอร์ดจัดการ Wi-Fi</h2>
+        <div class="topbar-actions">
+          <select id="langSelect" class="lang-select" onchange="setLanguage(this.value)">
+            <option value="th">🇹🇭 ภาษาไทย</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="zh">🇨🇳 中文</option>
+          </select>
+          <button class="btn btn-primary" onclick="openModal()" data-i18n="addUserBtn">+ เพิ่มบัญชีผู้ใช้</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-info">
+            <p data-i18n="totalUsers">บัญชีผู้ใช้ทั้งหมด</p>
+            <h3 id="statTotal">0</h3>
+          </div>
+          <div class="stat-icon icon-blue">👥</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <p data-i18n="activeOnline">ใช้งานได้ (Active)</p>
+            <h3 id="statActive">0</h3>
+          </div>
+          <div class="stat-icon icon-green">✅</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <p data-i18n="expiredUsers">หมดอายุแล้ว</p>
+            <h3 id="statExpired">0</h3>
+          </div>
+          <div class="stat-icon icon-amber">⏳</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-info">
+            <p data-i18n="totalBandwidth">ปริมาณการใช้งานรวม</p>
+            <h3>142.8 GB</h3>
+          </div>
+          <div class="stat-icon icon-cyan">⚡</div>
+        </div>
+      </section>
+
+      <!-- Section: Dashboard / Users -->
+      <section id="sec-dashboard" class="section-view active">
+        <div class="panel">
+          <div class="panel-header">
+            <h3 data-i18n="userListTitle">รายการบัญชีผู้ใช้งาน Wi-Fi</h3>
+            <div class="toolbar">
+              <input type="text" id="searchInput" class="form-control" style="width:230px;" data-i18n-placeholder="searchPlaceholder" placeholder="ค้นหาชื่อผู้ใช้, ชื่อ-สกุล, MAC..." oninput="renderTable()" />
+              <select id="statusFilter" class="form-control" style="width:150px;" onchange="renderTable()">
+                <option value="all" data-i18n="filterAll">ทุกสถานะ</option>
+                <option value="active" data-i18n="statusActive">ใช้งานได้</option>
+                <option value="expired" data-i18n="statusExpired">หมดอายุ</option>
+                <option value="disabled" data-i18n="statusDisabled">ระงับการใช้งาน</option>
+              </select>
+              <button class="btn btn-secondary" onclick="exportCSV()" data-i18n="exportCsv">ส่งออก CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="colUsername">ชื่อผู้ใช้</th>
+                  <th data-i18n="colName">ชื่อ-นามสกุล</th>
+                  <th data-i18n="colPackage">แพ็กเกจความเร็ว</th>
+                  <th data-i18n="colExpiry">วันหมดอายุ</th>
+                  <th data-i18n="colStatus">สถานะ</th>
+                  <th data-i18n="colActions">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="userTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Vouchers -->
+      <section id="sec-vouchers" class="section-view">
+        <div class="panel">
+          <h3 data-i18n="voucherTitle">สร้างคูปอง Wi-Fi (Voucher Generator)</h3>
+          <p style="color:var(--text-muted); font-size:0.9rem; margin:6px 0 18px;" data-i18n="voucherDesc">สุ่มรหัสผู้ใช้งานชั่วคราวสำหรับลูกค้าหรือผู้มาติดต่อ</p>
+          <div class="toolbar">
+            <label data-i18n="voucherCount">จำนวนคูปอง</label>
+            <input type="number" id="voucherCount" class="form-control" style="width:100px;" min="1" max="12" value="4" />
+            <select id="voucherPkg" class="form-control" style="width:180px;">
+              <option value="50 / 20 Mbps">50 / 20 Mbps (1 Day)</option>
+              <option value="100 / 50 Mbps">100 / 50 Mbps (7 Days)</option>
+              <option value="300 / 100 Mbps">300 / 100 Mbps (30 Days)</option>
+            </select>
+            <button class="btn btn-primary" onclick="generateVouchers()" data-i18n="generateBtn">สร้างคูปองทันที</button>
+          </div>
+          <div id="voucherList" class="voucher-grid"></div>
+        </div>
+      </section>
+
+      <!-- Section: Settings -->
+      <section id="sec-settings" class="section-view">
+        <div class="panel" style="max-width:560px;">
+          <h3 style="margin-bottom:18px;" data-i18n="settingsTitle">ตั้งค่าระบบ</h3>
+          <div class="form-group">
+            <label data-i18n="ssidLabel">ชื่อเครือข่าย (SSID)</label>
+            <input type="text" id="settingSsid" class="form-control" value="SawangTech_FreeWiFi" />
+          </div>
+          <div class="form-group">
+            <label data-i18n="gatewayLabel">Gateway IP</label>
+            <input type="text" id="settingGw" class="form-control" value="192.168.10.1" />
+          </div>
+          <div class="form-group">
+            <label data-i18n="maxSessionLabel">จำกัดเวลาการใช้งานสูงสุด (ชม.)</label>
+            <input type="number" id="settingMax" class="form-control" value="8" />
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()" data-i18n="saveSettingsBtn">บันทึกการตั้งค่า</button>
+          <span id="settingsSaved" style="color:var(--success); margin-left:12px; display:none;" data-i18n="savedToast">บันทึกเรียบร้อยแล้ว!</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit User Modal -->
+  <div id="userModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle" data-i18n="modalAddTitle">เพิ่มบัญชีผู้ใช้งานใหม่</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <form id="userForm">
+        <input type="hidden" id="editIndex" value="-1" />
+        <div class="grid-2">
+          <div class="form-group">
+            <label data-i18n="username">ชื่อผู้ใช้</label>
+            <input type="text" id="uUsername" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label data-i18n="password">รหัสผ่าน</label>
+            <input type="text" id="uPassword" class="form-control" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label data-i18n="fullName">ชื่อ-นามสกุล / แผนก</label>
+          <input type="text" id="uName" class="form-control" required />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label data-i18n="packageLabel">แพ็กเกจความเร็ว</label>
+            <select id="uPackage" class="form-control">
+              <option value="50 / 20 Mbps">50 / 20 Mbps</option>
+              <option value="100 / 50 Mbps">100 / 50 Mbps</option>
+              <option value="300 / 100 Mbps">300 / 100 Mbps</option>
+              <option value="1000 / 500 Mbps">1000 / 500 Mbps</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="expiryDate">วันหมดอายุ</label>
+            <input type="date" id="uExpiry" class="form-control" required />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label data-i18n="statusLabel">สถานะ</label>
+            <select id="uStatus" class="form-control">
+              <option value="active">Active</option>
+              <option value="expired">Expired</option>
+              <option value="disabled">Disabled</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="macAddress">MAC Address</label>
+            <input type="text" id="uMac" class="form-control" placeholder="AA:BB:CC:DD:EE:FF" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()" data-i18n="cancelBtn">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveBtn">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
